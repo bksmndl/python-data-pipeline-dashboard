@@ -43,6 +43,24 @@ def main():
         st.header("🛒 Products (from DummyJSON API → stored in SQLite)")
 
         df_products = load_products()
+        # 🔍 Search box for product title or category
+        search_term = st.text_input("Search products (title or category):")
+        if search_term:
+            df_products = df_products[
+                df_products["title"].str.contains(search_term, case=False, na=False) |
+                df_products["category"].str.contains(search_term, case=False, na=False)]
+        if df_products.empty:
+            st.warning("No matching products found.")
+        
+        # 🔽 Sort by price
+        sort_option = st.selectbox(
+            "Sort by price:",
+            ["None", "Low to High", "High to Low"])
+        
+        if sort_option == "Low to High":
+            df_products = df_products.sort_values(by="price", ascending=True)
+        elif sort_option == "High to Low":
+            df_products = df_products.sort_values(by="price", ascending=False)
 
         # Optional: filter by category
         categories = ["All"] + sorted(df_products["category"].dropna().unique().tolist())
@@ -56,7 +74,25 @@ def main():
 
         st.subheader("Quick Stats")
         st.write("Total products:", len(df_products))
-        st.write("Average price:", df_products["price"].mean())
+        st.write("Average price:", float(df_products["price"].mean()))
+
+        # 🔹 NEW: Products per category chart
+        st.subheader("Products per Category")
+
+        # Group by category and count
+        products_per_category = (
+            df_products.groupby("category")["id"]
+            .count()
+            .reset_index(name="product_count")
+        )
+
+        # Show the data used for the chart (optional)
+        st.dataframe(products_per_category)
+
+        # Set category as index for bar_chart
+        products_per_category_chart = products_per_category.set_index("category")
+
+        st.bar_chart(products_per_category_chart["product_count"])
 
     elif page == "Books from Web Scraping":
         st.header("📖 Books (from books.toscrape.com → stored in SQLite)")
@@ -79,10 +115,8 @@ def main():
         - ✅ **APIs** (DummyJSON products API)
         - ✅ **Web scraping** (books.toscrape.com with BeautifulSoup)
         - ✅ **Data storage** (API + scraped data into SQLite)
-        - ✅ **Automation-ready** (you have separate scripts that can be scheduled)
+        - ✅ **Automation-ready** scripts
         - ✅ **Simple UI** using Streamlit to explore the data
-
-        You can show this workflow in your resume as a small end-to-end data project.
         """)
 
 
